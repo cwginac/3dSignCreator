@@ -1,0 +1,16 @@
+---
+description: Visually verify 3D Sign Creator preview (SVG city distances / layout) after relevant edits
+globs: "**/main.js"
+alwaysApply: false
+---
+
+# Sign preview — visual verification
+
+When you change **SVG preview**, **city-distances layout**, **`renderSvgPreview`**, or anything that affects on-screen sign geometry:
+
+1. **Open the app** in the embedded browser (local dev server or `file://` to `index.html` if that works in the environment).
+2. Use **browser_navigate** → **browser_snapshot** (and **browser_take_screenshot** when pixel alignment matters) to **see** the Sign face (vector) section and editor.
+3. Confirm at a glance: city/miles columns, scaling inside the green face, margins, and that the preview is **SVG-only** (no reliance on HTML preview toggle).
+4. If something fails only at runtime, check **browser_console_messages** once.
+
+Do not ship layout-only edits based only on code reading when this rule applies—always complete at least one snapshot pass unless the user explicitly declines browser checks.

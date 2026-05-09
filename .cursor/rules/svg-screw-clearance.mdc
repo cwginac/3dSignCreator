@@ -1,0 +1,14 @@
+---
+description: SVG preview & 3MF screw holes vs white border ring
+globs: js/main.js,js/export3mf.js
+---
+
+# Screw hole placement vs white border
+
+- **Geometry**: `borderMm` = computed `.sign` border-top width ÷ `pxPerMm`. Inner edge of the white ring (into the green face) is **borderMm** from the sign face outer edge.
+- **Required**: countersink outer rim (radius `csR`) toward the perimeter must sit **≥ `COUNTERSINK_INSET_BEYOND_WHITE_MM` (5 mm)** past that inner edge: `(holeInset − csR) − borderMm ≥ 5`.
+- **Hole center inset from face edge**: `insetTargetMm = max(borderMm + 5 + csR, radiusMm + csR + 0.25)`.
+- **Do not** reduce inset below `insetTargetMm` to satisfy text — that pulls holes into the white ring.
+- **Export**: never let content-avoidance `Math.min`/`Math.max` move `leftX`/`rightX`/`topY`/`botY` past the white-safe positions saved before those adjustments.
+
+Before claiming screw placement work is done, visually confirm SVG preview (SVG Preview on, city distances sample): countersink does not overlap the filled white border ring.

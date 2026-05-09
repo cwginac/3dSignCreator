@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en-us">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+		<meta http-equiv="X-UA-Compatible" content="IE=Edge" />
+		<meta name="author" content="Brendon Strowe, Maplou" />
+		<meta name="description" content="3D Sign Creator — design highway guide signs (MUTCD-style) and export for 3D printing." />
+
+		<link href="css/page.css" rel="stylesheet" type="text/css" />
+		<link href="css/signs.css" rel="stylesheet" type="text/css" />
+		<link href="css/shields.css" rel="stylesheet" type="text/css" />
+		<link href="css/form.css" rel="stylesheet" type="text/css" />
+
+		<script src="js/vendor/jszip.min.js?v=1" type="text/javascript"></script>
+		<script src="js/vendor/earcut.min.js?v=1" type="text/javascript"></script>
+		<script src="js/vendor/opentype.min.js?v=1" type="text/javascript"></script>
+		<script src="js/export3mf.js?v=30" type="text/javascript"></script>
+
+		<script src="js/lib.js" type="text/javascript" ></script>
+		<script src="js/Shield.js" type="text/javascript" ></script>
+		<script src="js/Sign.js" type="text/javascript" ></script>
+		<script src="js/guideTemplate.js?v=1" type="text/javascript" ></script>
+		<script src="js/ExitTab.js" type="text/javascript" ></script>
+		<script src="js/Panel.js" type="text/javascript" ></script>
+		<script src="js/Post.js" type="text/javascript" ></script>
+		<script src="js/main.js?v=63" type="text/javascript" ></script>
+
+		<title>3D Sign Creator</title>
+	</head>
+	<body onLoad="app.init();">
+		<header>
+			<h1>3D Sign Creator</h1>
+			<p id="appVersion" style="font-size:0.75rem;opacity:0.6;margin:0;"></p>
+		</header>
+
+		<main>
+			<div id="panelContainer"></div>
+
+			<div id="svgPreviewWrap" class="svg-preview-wrap" style="display:none;">
+				<h2 class="svg-preview-title">SVG preview</h2>
+
+				<fieldset class="editor-section svg-preview-section">
+					<legend>Panels &amp; scale</legend>
+					<div class="svg-preview-meta">
+						<span>Max size (mm): <strong id="svgPreviewMaxMmLabel">—</strong></span>
+						<span class="svg-preview-meta-gap">Editing panel: <strong id="svgPreviewPanelIndexLabel">—</strong></span>
+					</div>
+				</fieldset>
+
+				<fieldset class="editor-section svg-preview-section">
+					<legend>Panel appearance</legend>
+					<div class="svg-preview-meta">
+						<span>Color: <strong id="svgPreviewColorLabel">—</strong></span>
+						<span class="svg-preview-meta-gap">Corners: <strong id="svgPreviewCornerLabel">—</strong></span>
+						<span class="svg-preview-meta-gap">Screw holes: <strong id="svgPreviewScrewLabel">—</strong></span>
+					</div>
+				</fieldset>
+
+				<fieldset class="editor-section svg-preview-section">
+					<legend>Sign template</legend>
+					<p id="svgPreviewSignTypeLabel" class="svg-preview-type-line"></p>
+				</fieldset>
+
+				<fieldset id="svgPreviewGuideDemoSection" class="editor-section svg-preview-section" style="display:none;">
+					<legend>Guide demo</legend>
+					<p class="editor-hint">Use <strong>Guide showcase</strong> in the Sign Editor → Guide demo when you want the sample guide layout. It only applies to guide signs.</p>
+					<p class="editor-hint">Phase 1 SVG draws the panel face, border ring, control destinations text, and screw geometry. Shields, exit tab, lane arrows, and bottom symbols still come from the hidden HTML preview used for sizing.</p>
+				</fieldset>
+
+				<fieldset id="svgPreviewCitySection" class="editor-section svg-preview-section" style="display:none;">
+					<legend>City distance rows</legend>
+					<p class="editor-hint">City and miles pairs from the editor are rendered below as left-aligned labels and right-aligned mile numbers in SVG.</p>
+				</fieldset>
+
+				<fieldset class="editor-section svg-preview-section">
+					<legend>Sign face (vector)</legend>
+					<div id="svgPanelContainer"></div>
+				</fieldset>
+			</div>
+
+			<form id="signCreator3d" name="signCreator3d">
+				<h2>Sign Editor</h2>
+
+				<fieldset class="editor-section">
+					<legend>Panels &amp; export</legend>
+					<input type="button" value="New Panel" onClick="app.newPanel();" />
+					<input type="button" value="Duplicate" onClick="app.duplicatePanel();" />
+					<input type="button" value="Delete" onClick="app.deletePanel();" />
+					<input type="button" value="<<" onClick="app.shiftLeft();" class="shiftButton" />
+					<input type="button" value=">>" onClick="app.shiftRight();" class="shiftButton" />
+					<input type="button" value="Export 3D (3MF)" onClick="app.export3d();" />
+					<input type="button" value="Self-Test 3D" onClick="app.selfTest3d();" title="Validate every glyph + the current sign export, in-browser. No slicer required." />
+					<br />
+					<label for="exportMaxMm">Max size (mm):</label>
+					<input type="number" id="exportMaxMm" name="exportMaxMm" min="10" max="5000" step="1" value="175" onBlur="app.readForm();" />
+				</fieldset>
+
+				<fieldset class="editor-section">
+					<legend>Selected panel</legend>
+					<label for="panelEditing">Editing Panel:</label>
+					<select id="panelEditing" onChange="app.changeEditingPanel();">
+					</select>
+				</fieldset>
+
+				<fieldset class="editor-section">
+					<legend>Panel appearance</legend>
+					<label for="panelColor">Panel Color:</label>
+					<select id="panelColor" onChange="app.readForm();">
+					</select>
+					<label for="panelCorner">Panel Corners:</label>
+					<select id="panelCorner" onChange="app.readForm();">
+					</select>
+					<br />
+					<label for="screwHolesEnabled">Screw Holes:</label>
+					<input type="checkbox" id="screwHolesEnabled" name="screwHolesEnabled" onChange="app.readForm();" />
+				</fieldset>
+
+				<fieldset class="editor-section">
+					<legend>Sign template</legend>
+					<label for="signType" id="signTypeLabel">Sign Type:</label>
+					<select id="signType" name="signType" onChange="app.readForm();">
+					</select>
+				</fieldset>
+
+				<div id="signTypeFields">
+					<div id="guideFields">
+						<fieldset class="editor-section">
+							<legend>Guide demo</legend>
+							<input type="button" value="Guide showcase" onClick="app.loadGuideShowcase();" title="Sample guide sign: exit tab, shields, EXIT ONLY lanes, action message, Quebec symbol." />
+							<p class="editor-hint">Loads a sample guide layout (exit tab, shields, lanes, bottom strip). Only applies to guide signs.</p>
+						</fieldset>
+
+						<fieldset class="editor-section">
+							<legend>Route shields</legend>
+							<div id="shields">
+							</div>
+							<input type="button" value="New Shield" onclick="app.newShield();" />
+							<br />
+							<label for="shieldsPosition">Shield Positions:</label>
+							<select id="shieldsPosition" onChange="app.readForm();"></select>
+							<label for="shieldBacks" id="shieldBacksLabel">Shield Backs: </label><input type="checkbox" id="shieldBacks" name="shieldBacks" value="shieldBacks" onChange="app.readForm();" />
+						</fieldset>
+
+						<fieldset class="editor-section">
+							<legend>Exit tab</legend>
+							<label for="exitNumber">Exit:</label>
+							<input type="text" id="exitNumber" name="exitNumber" placeholder="Exit 00" onChange="app.readForm();" />
+							<select id="exitTabPosition" onChange="app.readForm();"></select>
+							<select id="exitTabWidth" onChange="app.readForm();"></select>
+						</fieldset>
+
+						<fieldset class="editor-section">
+							<legend>Control destinations</legend>
+							<label for="controlText" id="controlCitiesLabel">Control Cities:</label>
+							<textarea id="controlText" wrap="hard" rows="4" onBlur="app.readForm();"></textarea>
+						</fieldset>
+
+						<fieldset class="editor-section">
+							<legend>Lane arrows</legend>
+							<label for="guideArrow">Arrows:</label>
+							<select id="guideArrow" onChange="app.readForm();"></select>
+							<input type="number" id="guideArrowLanes" name="guideArrowLanes" min="1" max="6" onBlur="app.readForm();" />
+						</fieldset>
+
+						<fieldset class="editor-section">
+							<legend>Bottom symbol &amp; action strip</legend>
+							<label for="otherSymbol">Other Bottom Symbols:</label>
+							<select id="otherSymbol" onChange="app.readForm();"></select>
+							<input type="text" id="oSNum" name="oSNum" placeholder="Exit Num" onBlur="app.readForm();" />
+							<br />
+							<label for="actionMessage" id="actionMessageLabel">Action Message: </label>
+							<input type="text" id="actionMessage" name="actionMessage" placeholder="Action Message" onBlur="app.readForm();" />
+						</fieldset>
+					</div>
+
+					<div id="distanceFields" style="display:none;">
+						<fieldset class="editor-section">
+							<legend>City distance rows</legend>
+							<label id="distanceRowsLabel">City Distances:</label>
+							<div id="distanceRowsEditor">
+								<div id="distanceRowsContainer"></div>
+								<input type="button" value="Add Row" id="distanceAddRow" onClick="app.addDistanceRow();" />
+								<input type="button" value="Sort by Miles" id="distanceSortByMiles" onClick="app.sortDistanceRowsByMiles();" />
+							</div>
+						</fieldset>
+					</div>
+				</div>
+			</form>
+
+		</main>
+
+		<footer>
+			<p>3D Sign Creator</p>
+			<p>Originally derived from Brendon Strowe’s Sign Maker and Kurumi’s Sign Maker; substantially reworked.</p>
+			<p><a href="https://github.com/cwginac/3dSignCreator" target="_blank" rel="noopener noreferrer">Find this on GitHub.</a></p>
+		</footer>
+	</body>
+</html>
